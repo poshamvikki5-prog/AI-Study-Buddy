@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Smart AI Agent</title>
+<meta name="claude:search" content="A tool-calling AI agent demo. Chat to calculate, convert units, check time, save notes and manage tasks, and watch each tool step. A clean full-screen chat layout with a sidebar, like popular AI chat apps, with light and dark themes.">
+<style>:root{color-scheme:light;--bg:#fff;--side:#f7f6fa;--soft:#f1eff6;--text:#1c1926;--muted:#6b6778;--line:#e4e1ec;--accent:#7c3aed}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#1c1a22;--side:#141319;--soft:#2a2733;--text:#eeecf4;--muted:#a19db0;--line:#38354400;--line:#383544}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#1c1a22;--side:#141319;--soft:#2a2733;--text:#eeecf4;--muted:#a19db0;--line:#38354400;--line:#383544}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+:root{padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+body{display:flex;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,"Segoe UI",sans-serif}
+aside{width:260px;flex:none;overflow:auto;background:var(--side);border-right:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:6px}
+h1{font-size:17px;margin:0 0 8px}
+button{font:inherit;font-size:14px;padding:7px 12px;border:0;border-radius:10px;background:transparent;color:var(--text);cursor:pointer}
+button:hover{background:var(--soft)}button:disabled{opacity:.5}
+aside>button{text-align:left}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+details{font-size:14px}summary{cursor:pointer;padding:7px 12px}
+ul,ol{margin:0;padding:0 0 0 12px;list-style-position:inside;overflow-wrap:anywhere}
+ul li{display:flex;gap:4px;align-items:center}ul li span{flex:1}ul li.done span{text-decoration:line-through;color:var(--muted)}ul li button{font-size:12px;padding:2px 6px}
+#mode{margin:auto 0 0;font-size:12px;color:var(--muted)}
+main{flex:1;min-width:0;display:flex;flex-direction:column;padding:0 16px}
+#log{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:22px;padding:24px 0}
+#log>*,.bar{width:100%;max-width:760px;margin-inline:auto}
+#log>*{flex:none}
+#log:empty{justify-content:center}
+#log:empty::before{content:"What can I help with?";text-align:center;font-size:28px;font-weight:600}
+.m{overflow-wrap:anywhere;white-space:pre-wrap}
+.m.user{width:fit-content;max-width:min(75%,560px);margin-right:max(0px,calc((100% - 760px)/2));margin-left:auto;background:var(--soft);padding:9px 16px;border-radius:20px}
+.bar{display:flex;gap:6px;align-items:center;background:var(--soft);border:1px solid var(--line);border-radius:28px;padding:6px 8px 6px 20px;margin-bottom:18px}
+.bar input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font:inherit;padding:9px 0}
+.bar:focus-within{border-color:var(--accent)}
+button.primary{background:var(--accent);color:#fff;border-radius:22px;padding:8px 18px}button.primary:hover{background:var(--accent)}
+@media(max-width:700px){body{flex-direction:column}aside{width:100%;max-height:35%;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line)}h1,#mode{display:none}main{min-height:0}}
+.m.bot{white-space:normal;line-height:1.7}.m.bot.plain{white-space:pre-wrap}
+.m.bot>:first-child{margin-top:0}.m.bot>:last-child{margin-bottom:0}
+.m.bot p,.m.bot ul,.m.bot ol,.m.bot pre,.m.bot table{margin:0 0 10px}
+.m.bot h1,.m.bot h2,.m.bot h3{font-size:16px;margin:14px 0 6px}
+.m.bot ul,.m.bot ol{padding-left:20px;list-style-position:outside}
+.m.bot li{display:list-item;border:0;padding:2px 0}
+.m.bot pre{background:#0d1530;color:#e9eeff;padding:12px;border-radius:10px;overflow-x:auto}
+.m.bot code{font-family:ui-monospace,Consolas,monospace;font-size:13px}
+.m.bot table{display:block;overflow-x:auto;border-collapse:collapse}.m.bot td,.m.bot th{border:1px solid var(--line);padding:5px 9px}
+.bar{position:relative;padding-left:8px}#plus summary{list-style:none;font-size:24px;padding:0 10px}#plus summary::-webkit-details-marker{display:none}
+#plus div{position:absolute;bottom:110%;left:0;background:var(--side);border:1px solid var(--line);border-radius:14px;padding:6px;display:flex;flex-direction:column;min-width:140px}
+#plus label{padding:8px 14px;cursor:pointer;border-radius:8px}#plus label:hover,#plus label:focus-within{background:var(--soft)}#plus input{position:absolute;opacity:0;width:1px;height:1px}
+#files{width:100%;max-width:760px;margin:0 auto 6px;display:flex;flex-wrap:wrap;gap:6px}#files button{background:var(--soft)}
+
+:root{--accent:#0f766e;--side:#0f1f24;--bg:#f6faf9;--soft:#e9f2f0;--line:#d3e3df;--text:#102a2a;--muted:#587270}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--accent:#0d9488;--side:#0a1518;--bg:#0f1b1e;--soft:#18292d;--line:#28403f;--text:#e8f5f2;--muted:#97b3af}}
+:root[data-theme=dark]{--accent:#0d9488;--side:#0a1518;--bg:#0f1b1e;--soft:#18292d;--line:#28403f;--text:#e8f5f2;--muted:#97b3af}
+aside{color:#e8f5f2}aside button{color:#e8f5f2}aside button:hover{background:#ffffff1a}aside>#reset{border:1px solid #ffffff33;text-align:center}
+#who{margin:auto 0 0;font-size:12px;overflow-wrap:anywhere;opacity:.8}#mode{display:none}
+.m.user{background:var(--accent);color:#fff;border-radius:18px 18px 4px 18px}
+.m.bot{background:var(--soft);padding:14px 18px;border-radius:4px 18px 18px 18px}
+.bar{border-radius:16px;box-shadow:0 8px 24px #0002}button.primary{border-radius:12px}
+#login{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(135deg,#0f1f24,#0f766e 60%,#38bdf8)}
+#login[hidden]{display:none}
+#login div{width:100%;max-width:380px;background:var(--bg);border-radius:22px;padding:32px;box-shadow:0 24px 60px #0006;display:flex;flex-direction:column;gap:12px}
+#login h2{margin:0;font-size:24px}#login p{margin:0;font-size:13px;color:var(--muted)}
+#email{font:inherit;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--text)}
+#err{color:#dc2626;min-height:1em}
+#home{flex:1;overflow:auto;padding:32px 0;width:100%;max-width:860px;margin:0 auto}
+#home h2{font-size:30px;margin:0}#home p{color:var(--muted);margin:4px 0 22px}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+#cards button{text-align:left;border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:14px;padding:16px;background:var(--soft)}
+#cards b{display:block;font-size:16px}#cards span{font-size:13px;color:var(--muted)}
+#home[hidden],main.athome>#log,main.athome>#files,main.athome>.bar{display:none}
+</style>
+</head>
+<body>
+<div id="login"><div>
+  <h2>Welcome to Smart AI Agent</h2>
+  <p>Enter your email to continue.</p>
+  <input id="email" type="email" autocomplete="email" aria-label="Email" placeholder="you@example.com">
+  <p id="err" role="alert"></p>
+  <button id="enter" class="primary">Continue</button>
+  <p>Demo sign-in: no password or verification. Your email stays in this browser.</p>
+</div></div>
+<aside>
+  <h1>Smart AI Agent</h1>
+  <button id="homebtn">Home</button><button id="reset">New chat</button><button id="copy">Copy chat</button><button id="theme">Light / dark</button>
+  <details><summary>Tasks (<b id="sT">0</b>)</summary><ul id="todos"></ul></details>
+  <details><summary>Notes (<b id="sN">0</b>)</summary><ul id="notes"></ul></details>
+  <details><summary>Agent steps (<b id="sC">0</b> tool calls)</summary><ol id="trace"></ol></details>
+  <p id="mode"></p>
+  <p id="who"></p><button id="logout">Log out</button>
+</aside>
+<main>
+  <section id="home" hidden><h2>Welcome</h2><p>What would you like to do today?</p><div id="cards"></div></section>
+  <div id="log" aria-live="polite"></div>
+  <div id="files"></div>
+  <div class="bar">
+    <details id="plus"><summary aria-label="Attach">+</summary><div>
+      <label>Files<input type="file" multiple accept=".pdf,.docx,.txt,.md,.csv,.json,.py,.js,.java,.c,.cpp,.html,.css"></label>
+      <label>Photos<input type="file" multiple accept="image/*"></label>
+      <label>Camera<input type="file" accept="image/*" capture="environment"></label>
+    </div></details>
+    <input id="msg" maxlength="4000" placeholder="Ask anything" aria-label="Message">
+    <button id="mic" hidden>Speak</button>
+    <button id="send" class="primary">Send</button>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.0/dist/purify.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mathjs@12.4.0/lib/browser/math.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+<script>window.DEMO=true;
+const $ = id => document.getElementById(id);
+const DEMO = window.DEMO === true;
+let calls = 0, chat = [];
+let store = { todos: [], notes: [], next: 1 };
+let key = 'agent';
+const persist = () => { try { localStorage.setItem(key, JSON.stringify(store)); } catch (e) {} };
+
+function add(role, text) {
+  const d = document.createElement('div');
+  d.className = 'm ' + role;
+  if (role === 'bot' && window.marked && window.DOMPurify) {
+    d.innerHTML = DOMPurify.sanitize(marked.parse(text), { FORBID_TAGS: ['style', 'form', 'input', 'img'], FORBID_ATTR: ['style'] });
+  } else { d.textContent = text; if (role === 'bot') d.classList.add('plain'); }
+  $('log').append(d); $('log').scrollTop = 1e9;
+  chat.push(role + ': ' + text);
+}
+
+async function api(url, method = 'GET', body) {
+  const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || 'Request failed');
+  return j;
+}
+
+// Demo mode: simple rules in the browser stand in for Gemini
+function calc(src) {
+  const t = src.match(/\d+\.?\d*|[-+*/()]/g) || []; let i = 0;
+  const atom = () => { const x = t[i++]; if (x === '-') return -atom(); if (x === '(') { const v = sum(); i++; return v; } return Number(x); };
+  const steps = [], n = x => +x.toFixed(6);
+  const step = (a, op, b) => { const r = op === '*' ? a * b : op === '/' ? a / b : op === '+' ? a + b : a - b; steps.push(`${n(a)} ${{ '*': '×', '/': '÷', '+': '+', '-': '−' }[op]} ${n(b)} = **${n(r)}**`); return r; };
+  const prod = () => { let v = atom(); while (t[i] === '*' || t[i] === '/') { const op = t[i++]; v = step(v, op, atom()); } return v; };
+  const sum = () => { let v = prod(); while (t[i] === '+' || t[i] === '-') { const op = t[i++]; v = step(v, op, prod()); } return v; };
+  const v = sum();
+  if (i < t.length || !Number.isFinite(v)) throw new Error('I could not calculate that.');
+  return `**Steps** (brackets first, then × ÷, then + −)\n\n${steps.map((s, k) => `${k + 1}. ${s}`).join('\n')}\n\n**Final answer: ${n(v)}**`;
+}
+function demoAgent(text) {
+  let m;
+  const out = (tool, answer) => ({ answer, trace: [{ step: 'Tool selected', tool }, { step: 'Tool result', tool }] });
+  if ((m = text.match(/^(?:add )?(?:a )?(?:task|todo)[: ]+(.+)/i))) { store.todos.unshift({ id: store.next++, task: m[1], done: 0 }); return out('add_todo', 'Task added: ' + m[1]); }
+  if ((m = text.match(/^(?:save )?(?:a )?note[: ]+(.+)/i))) { store.notes.unshift({ id: store.next++, title: m[1], body: '' }); return out('save_note', 'Note saved.'); }
+  if (/^(what(?: is|'s)? )?(the )?(current )?(time|date)( is it| now| today)?\??$/i.test(text.trim())) return out('get_current_time', new Date().toLocaleString());
+  if ((m = text.match(/(-?[\d.]+)\s*(km|kg|c)\s+to\s+(miles|lb|f)\b/i))) {
+    const v = Number(m[1]), u = m[2].toLowerCase(), to = m[3].toLowerCase();
+    const f = { 'km-miles': x => x * 0.621371, 'kg-lb': x => x * 2.204623, 'c-f': x => x * 9 / 5 + 32 }[u + '-' + to];
+    if (f) return out('convert_units', `${v} ${u} = ${+f(v).toFixed(2)} ${to}`);
+  }
+  if (/^((calculate|calc)\s+)?[\d\s()+*/.-]+$/i.test(text)) return out('calculator', calc(text.replace(/^[a-z]+/i, '')));
+  return { answer: '', trace: [] };
+}
+
+async function refresh() {
+  const d = DEMO ? store : await api('/api/data');
+  for (const kind of ['todos', 'notes']) {
+    $(kind).replaceChildren(...d[kind].map(x => {
+      const li = document.createElement('li'), s = document.createElement('span');
+      s.textContent = kind === 'todos' ? x.task : x.title + (x.body ? ': ' + x.body : '');
+      li.className = x.done ? 'done' : ''; li.append(s);
+      const button = (label, method) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => change(kind, x.id, method); li.append(b); };
+      if (kind === 'todos') button(x.done ? 'Undo' : 'Done', 'POST');
+      button('Delete', 'DELETE');
+      return li;
+    }));
+    if (!d[kind].length) $(kind).textContent = 'Nothing yet.';
+  }
+  $('sT').textContent = d.todos.filter(x => !x.done).length;
+  $('sN').textContent = d.notes.length;
+  return d;
+}
+async function change(kind, id, method) {
+  try {
+    if (DEMO) {
+      if (method === 'DELETE') store[kind] = store[kind].filter(x => x.id !== id);
+      else store[kind].forEach(x => { if (x.id === id) x.done = x.done ? 0 : 1; });
+      persist();
+    } else await api(`/api/${kind}/${id}`, method);
+    await refresh();
+  } catch (e) { add('bot', e.message); }
+}
+
+const history = [];
+const sampleReady = window.claude ? window.claude.use('sample') : Promise.resolve(null);
+let pending = [];
+function showFiles() {
+  $('files').replaceChildren(...pending.map((f, i) => { const b = document.createElement('button'); b.textContent = f.name + ' ×'; b.onclick = () => { pending.splice(i, 1); showFiles(); }; return b; }));
+}
+document.querySelectorAll('#plus input').forEach(el => el.onchange = () => { pending.push(...el.files); pending = pending.slice(0, 5); el.value = ''; $('plus').open = false; showFiles(); });
+async function readFile(f) {
+  if (f.size > 10e6) throw new Error(f.name + ' is larger than 10 MB.');
+  let text = '';
+  if (/\.pdf$/i.test(f.name)) {
+    const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
+    for (let i = 1; i <= Math.min(pdf.numPages, 30); i++) text += (await (await pdf.getPage(i)).getTextContent()).items.map(x => x.str).join(' ') + '\n';
+  } else if (/\.docx$/i.test(f.name)) text = (await mammoth.extractRawText({ arrayBuffer: await f.arrayBuffer() })).value;
+  else text = await f.text();
+  if (!text.trim()) throw new Error('No text found in ' + f.name + '. For a scanned page, attach it as a photo.');
+  return `\n\nFile "${f.name}":\n${text.slice(0, 15000)}`;
+}
+const mathTool = { name: 'evaluate', description: 'Evaluate a math.js expression exactly, e.g. sqrt(2)*sin(30 deg), det([[1,2],[3,4]]), derivative("x^2","x"). Use it to verify every numeric calculation.',
+  inputSchema: { type: 'object', properties: { expression: { type: 'string' } }, required: ['expression'] },
+  execute: ({ expression }) => math.format(math.evaluate(expression), { precision: 12 }) };
+
+async function askClaude(text, files = []) {
+  const sample = await sampleReady;
+  if (!sample) return 'Free-form answers are not available here. Try calculate, task, note, time or unit conversion.';
+  let images = files.filter(f => f.type.startsWith('image/'));
+  try { for (const f of files) if (!f.type.startsWith('image/')) text += await readFile(f); } catch (e) { return e.message; }
+  const limits = await sample.limits();
+  if (images.length && !limits.images) return 'Photos cannot be read in this view.';
+  const opts = { cache: false };
+  if (images.length) opts.images = images;
+  else if (window.math) opts.tools = [mathTool];
+  const ask = { role: 'user', content: history.length ? text : 'You are a helpful assistant. Reply in the language and script of the question, in simple words. Use clean Markdown: give the direct answer in 1-2 sentences, then short bullet points or numbered steps, a small example if useful, and code in fenced blocks. Avoid long paragraphs. Keep this format for every reply. Do not end with suggestions, offers or follow-up questions. For any maths problem never give only the result: show Given, the formula or method, numbered steps with the working, then the final answer in bold. Write maths as plain text, not LaTeX. Question: ' + text };
+  try {
+    const r = await sample([...history, ask], opts);
+    history.push(ask, { role: 'assistant', content: r.text });
+    history.splice(0, Math.max(0, history.length - 8));
+    return r.text;
+  } catch (e) { return 'Could not get an answer (' + (e.code || 'error') + '). Please try again later.'; }
+}
+
+async function send() {
+  const text = $('msg').value.trim();
+  if ((!text && !pending.length) || $('send').disabled) return;
+  const files = pending; pending = []; showFiles();
+  $('msg').value = ''; $('send').disabled = true; $('send').textContent = 'Working';
+  add('user', [text, ...files.map(f => '📎 ' + f.name)].filter(Boolean).join('\n'));
+  try {
+    const r = files.length ? { answer: '', trace: [] } : DEMO ? demoAgent(text) : await api('/api/chat', 'POST', { message: text });
+    persist();
+    if (DEMO && !r.answer) r.answer = await askClaude(text || 'Explain or solve what is attached.', files);
+    add('bot', r.answer);
+    calls += r.trace.filter(t => t.step === 'Tool selected').length;
+    $('sC').textContent = calls;
+    $('trace').replaceChildren(...(r.trace.length ? r.trace : [{ step: 'Replied without a tool', tool: '' }]).map(t => {
+      const li = document.createElement('li'); li.textContent = `${t.step} ${t.tool}`; return li;
+    }));
+    await refresh();
+  } catch (e) { add('bot', e.message); }
+  $('send').disabled = false; $('send').textContent = 'Send';
+}
+
+$('send').onclick = send;
+$('msg').onkeydown = e => { if (e.key === 'Enter') send(); };
+$('theme').onclick = () => {
+  const r = document.documentElement;
+  const dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  r.dataset.theme = dark ? 'light' : 'dark';
+};
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(chat.join('\n')); $('copy').textContent = 'Copied'; }
+  catch (e) { $('copy').textContent = 'Copy blocked'; }
+  setTimeout(() => $('copy').textContent = 'Copy chat', 1500);
+};
+$('reset').onclick = async () => {
+  try { if (!DEMO) await api('/api/reset', 'POST'); $('log').replaceChildren(); chat = []; history.length = 0; } catch (e) { add('bot', e.message); }
+};
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (SR) {
+  $('mic').hidden = false;
+  $('mic').onclick = () => {
+    const r = new SR(); r.lang = 'en-IN';
+    r.onresult = e => { $('msg').value = e.results[0][0].transcript; };
+    r.onerror = () => add('bot', 'Microphone is not available here. Please type.');
+    r.start();
+  };
+}
+if (DEMO) $('mode').textContent = 'Ask anything. Tools run in your browser; other questions go to AI.';
+refresh().then(d => (d.messages || []).forEach(m => add(m.role === 'user' ? 'user' : 'bot', m.content))).catch(e => add('bot', e.message));
+
+function signIn(email) {
+  $('log').replaceChildren(); chat = [];
+  key = 'agent:' + email;
+  store = { todos: [], notes: [], next: 1 };
+  try { store = JSON.parse(localStorage.getItem(key)) || store; localStorage.setItem('agentUser', email); } catch (e) {}
+  $('who').textContent = email; showHome(true); $('login').hidden = true; $('err').textContent = '';
+  refresh();
+}
+$('enter').onclick = () => {
+  const email = $('email').value.trim().toLowerCase();
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) signIn(email);
+  else $('err').textContent = 'Enter a valid email address.';
+};
+$('email').onkeydown = e => { if (e.key === 'Enter') $('enter').click(); };
+$('logout').onclick = () => {
+  try { localStorage.removeItem('agentUser'); } catch (e) {}
+  $('log').replaceChildren(); $('trace').replaceChildren(); chat = []; history.length = 0; pending = []; showFiles();
+  calls = 0; $('sC').textContent = 0; $('msg').value = ''; $('email').value = ''; $('login').hidden = false;
+};
+try { const saved = localStorage.getItem('agentUser'); if (saved) signIn(saved); } catch (e) {}
+
+function showHome(on) { $('home').hidden = !on; document.querySelector('main').classList.toggle('athome', on); }
+[['Ask a doubt', 'Any subject, in simple words', 'Explain this topic simply: '],
+ ['Solve maths', 'Step-by-step working', 'Solve step by step: '],
+ ['Summarize notes', 'Attach a PDF or photo with +', 'Summarize my notes into key points'],
+ ['Make a quiz', 'Practise before exams', 'Create a 5 question quiz with answers on '],
+ ['Study plan', 'Plan your exam days', 'Make a study timetable for '],
+ ['Coding help', 'Explain or fix code', 'Explain and fix this code: '],
+ ['Interview prep', 'Questions with answers', 'Give interview questions and answers for '],
+ ['Resume help', 'For internships and jobs', 'Help me write a student resume for the role of ']
+].forEach(([title, info, prompt]) => {
+  const b = document.createElement('button'), t = document.createElement('b'), d = document.createElement('span');
+  t.textContent = title; d.textContent = info; b.append(t, d);
+  b.onclick = () => { showHome(false); $('msg').value = prompt; $('msg').focus(); };
+  $('cards').append(b);
+});
+$('homebtn').onclick = () => showHome(true);
+$('reset').addEventListener('click', () => showHome(false));
+</script>
+</body>
+</html>
